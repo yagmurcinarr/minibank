@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using MiniBank.Application.Abstractions;
 using MiniBank.Infrastructure.Persistence;
+using MiniBank.Infrastructure.Persistence.Repositories;
 
 namespace MiniBank.Infrastructure;
 
@@ -10,6 +12,10 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connectionString)
     {
         services.AddDbContext<MiniBankDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddScoped<ICustomerRepository, CustomerRepository>();
+        services.AddScoped<IAccountRepository, AccountRepository>();
+        services.AddScoped<ITransactionRepository, TransactionRepository>();
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
         return services;
     }
 }
