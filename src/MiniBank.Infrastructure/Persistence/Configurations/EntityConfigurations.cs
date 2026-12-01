@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using MiniBank.Application.Idempotency;
 using MiniBank.Domain.Entities;
 
 namespace MiniBank.Infrastructure.Persistence.Configurations;
@@ -59,5 +60,17 @@ public class TransactionConfiguration : IEntityTypeConfiguration<Transaction>
 
         // Hesap dökümü "bu hesabın hareketleri, en yeniden eskiye" diye sorgulanır
         builder.HasIndex(t => new { t.AccountId, t.CreatedAt });
+    }
+}
+
+public class IdempotencyRecordConfiguration : IEntityTypeConfiguration<IdempotencyRecord>
+{
+    public void Configure(EntityTypeBuilder<IdempotencyRecord> builder)
+    {
+        builder.ToTable("idempotency_records");
+        builder.HasKey(r => r.Key); // birincil anahtar = aynı anahtar iki kez eklenemez
+        builder.Property(r => r.Key).HasMaxLength(100);
+        builder.Property(r => r.RequestHash).HasMaxLength(64).IsRequired();
+        builder.Property(r => r.ResponseJson).HasColumnType("jsonb").IsRequired();
     }
 }

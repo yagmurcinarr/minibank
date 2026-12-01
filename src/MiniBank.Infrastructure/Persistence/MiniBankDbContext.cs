@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using MiniBank.Application.Idempotency;
 using MiniBank.Domain.Entities;
 
 namespace MiniBank.Infrastructure.Persistence;
@@ -9,6 +10,7 @@ public class MiniBankDbContext(DbContextOptions<MiniBankDbContext> options) : Db
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<Account> Accounts => Set<Account>();
     public DbSet<Transaction> Transactions => Set<Transaction>();
+    public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

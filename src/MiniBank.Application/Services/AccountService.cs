@@ -34,21 +34,29 @@ public sealed class AccountService(
     public async Task<TransactionDto> DepositAsync(
         string accountNumber, decimal amount, string? description, CancellationToken ct = default)
     {
-        var account = await LoadAsync(accountNumber, ct);
-        var tx = account.Deposit(amount, description); // kural kontrolü + bakiye güncelleme
-        transactions.Add(tx);
-        await unitOfWork.SaveChangesAsync(ct);         // bakiye ve hareket birlikte yazılır
-        return TransactionDto.From(tx);
+        return await unitOfWork.ExecuteInTransactionAsync(async token =>
+        {
+            var account = await LockAsync(accountNumber, token);
+            var tx = account.Deposit(amount, description); // kural kontrolü + bakiye güncelleme
+            transactions.Add(tx);
+            await unitOfWork.SaveChangesAsync(token);      // bakiye ve hareket birlikte yazılır
+            return TransactionDto.From(tx);
+        }, ct);
     }
 
     public async Task<TransactionDto> WithdrawAsync(
         string accountNumber, decimal amount, string? description, CancellationToken ct = default)
     {
-        var account = await LoadAsync(accountNumber, ct);
-        var tx = account.Withdraw(amount, description);
-        transactions.Add(tx);
-        await unitOfWork.SaveChangesAsync(ct);
-        return TransactionDto.From(tx);
+        return await unitOfWork.ExecuteInTransactionAsync(async token =>
+        {
+            // Kilit sayesinde aynı anda gelen iki çekme sırayla çalışır;
+            // ikincisi ilkinin düşürdüğü güncel bakiyeyi görür.
+            var account = await LockAsync(accountNumber, token);
+            var tx = account.Withdraw(amount, description);
+            transactions.Add(tx);
+            await unitOfWork.SaveChangesAsync(token);
+            return TransactionDto.From(tx);
+        }, ct);
     }
 
     public async Task<IReadOnlyList<TransactionDto>> GetTransactionsAsync(
@@ -61,7 +69,15 @@ public sealed class AccountService(
         return items.Select(TransactionDto.From).ToList();
     }
 
+    private async Task<Account> LockAsync(string accountNumber, CancellationToken ct)
+    {
+        var locked = await accounts.LockByNumbersAsync([Normalize(accountNumber)], ct);
+        return locked.SingleOrDefault() ?? throw new NotFoundException($"Hesap bulunamadı: {accountNumber}");
+    }
+
+    internal static string Normalize(string accountNumber) => accountNumber.Trim().ToUpperInvariant();
+
     private async Task<Account> LoadAsync(string accountNumber, CancellationToken ct) =>
-        await accounts.GetByNumberAsync(accountNumber.Trim().ToUpperInvariant(), ct)
+        await accounts.GetByNumberAsync(Normalize(accountNumber), ct)
         ?? throw new NotFoundException($"Hesap bulunamadı: {accountNumber}");
 }

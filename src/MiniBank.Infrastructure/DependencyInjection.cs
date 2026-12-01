@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using MiniBank.Application.Abstractions;
+using MiniBank.Application.Idempotency;
 using MiniBank.Infrastructure.Persistence;
 using MiniBank.Infrastructure.Persistence.Repositories;
 
@@ -15,6 +16,7 @@ public static class DependencyInjection
         services.AddScoped<ICustomerRepository, CustomerRepository>();
         services.AddScoped<IAccountRepository, AccountRepository>();
         services.AddScoped<ITransactionRepository, TransactionRepository>();
+        services.AddScoped<IIdempotencyStore, IdempotencyStore>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         return services;
     }
