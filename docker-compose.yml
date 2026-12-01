@@ -1,0 +1,23 @@
+# Lokal geliştirme veritabanı: PostgreSQL 16.
+# Host portu 5434 (makinedeki diğer PostgreSQL'lerle çakışmasın diye).
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: minibank-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: minibank
+      POSTGRES_PASSWORD: minibank_dev # sadece lokal geliştirme içindir
+      POSTGRES_DB: minibank
+    ports:
+      - "5434:5432"
+    volumes:
+      - minibank-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U minibank -d minibank"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  minibank-data:
